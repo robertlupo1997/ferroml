@@ -97,7 +97,7 @@ FerroML is a self-contained ML library. It does not depend on external ML servic
 - Optional: RUSTFLAGS (for Rust compilation), CARGO_TERM_COLOR (for colored output)
 
 **Build Configuration:**
-- Rust: `rust-toolchain.toml` - MSRV 1.75.0, stable channel
+- Rust: `rust-toolchain.toml` - MSRV 1.95.0 (in ferroml-core/Cargo.toml), stable channel
 - Cargo: `Cargo.toml` (workspace root) - all dependencies pinned
 - Python: `pyproject.toml` - maturin build backend, Python 3.10+ requirement
 

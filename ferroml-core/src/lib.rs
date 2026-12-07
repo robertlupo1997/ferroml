@@ -244,6 +244,12 @@
 // Unwrap safety: warn on new unwrap() usage. Triaged modules have SAFETY comments
 // or use ok_or_else(). Un-triaged modules use #[allow] below until audited.
 #![warn(clippy::unwrap_used)]
+// Lints that only fire because rust-version moved 1.75 -> 1.95 (the APIs they
+// suggest were stabilized in between). Rewriting ~140 numeric call sites is its
+// own reviewed change, not part of a dependency upgrade.
+#![allow(clippy::manual_midpoint)]
+#![allow(clippy::manual_is_multiple_of)]
+#![allow(clippy::chunks_exact_to_as_chunks)]
 
 // Module-level #[allow(clippy::unwrap_used)] for modules NOT yet triaged in Phase 3.
 // Triaged (Plans 01-02): svm, boosting, hist_boosting, stats/hypothesis,

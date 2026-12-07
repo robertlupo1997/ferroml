@@ -5,7 +5,7 @@
 ## Languages
 
 **Primary:**
-- Rust 1.75.0 (MSRV) - Core ML library in `ferroml-core/`
+- Rust 1.95.0 (MSRV) - Core ML library in `ferroml-core/`
 - Python 3.10+ - Bindings and user-facing API in `ferroml-python/`
 
 **Secondary:**
@@ -112,7 +112,7 @@
 ## Configuration
 
 **Rust Compiler Settings:**
-- MSRV: 1.75.0 (set in `ferroml-core/Cargo.toml`)
+- MSRV: 1.95.0 (set in `ferroml-core/Cargo.toml`)
 - Edition: 2021
 - Release profile: thin LTO, codegen-units=1, opt-level=3
 - Clippy: `-D warnings` enforced (all warnings treated as errors)
@@ -137,7 +137,7 @@
 ## Platform Requirements
 
 **Development:**
-- Rust 1.75.0+ (stable)
+- Rust 1.95.0+ (stable)
 - Python 3.10+ (3.12 recommended for dev)
 - C compiler toolchain (for Rust compilation)
 - ~14 GB disk for debug builds (optimized from 350 GB via test consolidation)
