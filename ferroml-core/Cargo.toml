@@ -2,7 +2,7 @@
 name = "ferroml-core"
 version.workspace = true
 edition.workspace = true
-rust-version = "1.75.0"  # MSRV - Minimum Supported Rust Version
+rust-version = "1.95.0"  # MSRV - set by sysinfo 0.39 (via polars 0.55); CI checks it
 authors.workspace = true
 license.workspace = true
 repository.workspace = true

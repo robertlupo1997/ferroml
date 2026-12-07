@@ -583,14 +583,14 @@ jobs:
 
   # Test against MSRV to ensure backwards compatibility
   msrv:
-    name: MSRV (1.75.0)
+    name: MSRV (1.95.0)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Rust (MSRV)
-        uses: dtolnay/rust-toolchain@1.75.0
+        uses: dtolnay/rust-toolchain@1.95.0
 
       - name: Cache Cargo
         uses: actions/cache@v4
@@ -601,9 +601,9 @@ jobs:
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
             target/
-          key: ${{ runner.os }}-cargo-msrv-1.75.0-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-msrv-1.95.0-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-msrv-1.75.0-
+            ${{ runner.os }}-cargo-msrv-1.95.0-
 
       - name: Free disk space
         run: |
@@ -612,7 +612,7 @@ jobs:
           df -h /
 
       - name: Check MSRV compatibility
-        run: cargo check -p ferroml-core
+        run: cargo +1.95.0 check -p ferroml-core
 
       - name: Run tests on MSRV
-        run: cargo test -p ferroml-core --release
+        run: cargo +1.95.0 test -p ferroml-core --release

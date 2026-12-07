@@ -24,6 +24,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   module's `__all__`. `CalibratedClassifierCV` is the one documented exception.
 
 ### Fixed
+- Minimum supported Rust version is now stated truthfully: 1.95.0 (was 1.75.0).
+  The CI "MSRV" job had been running latest stable, because `rust-toolchain.toml`
+  overrode the toolchain it installed; it now runs `cargo +1.95.0`.
 - 12 Python classes (all `ferroml.cv` splitters, `GridSearchCV`, `RandomSearchCV`,
   `Study`, `Normalizer`) reported `__module__ == "builtins"`; they now report their
   real module.

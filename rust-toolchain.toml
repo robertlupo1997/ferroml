@@ -2,12 +2,11 @@
 # This sets the Minimum Supported Rust Version (MSRV)
 
 [toolchain]
-# MSRV: 1.75.0
-# Required by:
-# - polars 0.46+ (modern DataFrame operations)
-# - arrow 54+ (Arrow columnar format)
-# - Modern async features in tokio
-# - Edition 2021 with full feature support
+# This pins the toolchain used for development and most CI jobs (latest stable).
+# The minimum supported version is `rust-version` in ferroml-core/Cargo.toml
+# (1.95.0, set by sysinfo 0.39 via polars 0.55). The CI "MSRV" job runs
+# `cargo +1.95.0` explicitly, because this file would otherwise override the
+# toolchain that job installs.
 channel = "stable"
 components = ["rustfmt", "clippy"]
 targets = ["x86_64-unknown-linux-gnu", "x86_64-apple-darwin", "aarch64-apple-darwin", "x86_64-pc-windows-msvc"]
