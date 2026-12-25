@@ -18,7 +18,7 @@ FerroML is a high-performance machine learning library that prioritizes statisti
 - **Statistical Rigor First** — Confidence intervals on CV scores, prediction intervals on the models that support them (linear, regularized, robust, quantile, KNN, SVM, naive Bayes), hypothesis testing for model comparison, multiple testing correction (Bonferroni, Holm, Benjamini-Hochberg)
 - **Transparent Assumptions** — All statistical assumptions are documented and tested. No hidden magic.
 - **Reproducible Results** — Explicit randomness control via seeds; RandomForest and ExtraTrees also need `n_jobs=1` to be deterministic (see [Known Limitations](#known-limitations))
-- **High Performance** — Written in Rust with SIMD acceleration, parallel processing via Rayon, GPU acceleration via wgpu, and native sparse matrix support
+- **High Performance** — Written in Rust with SIMD acceleration, parallel processing via Rayon, and native sparse matrix support. Rust builds can also turn on GPU acceleration via wgpu (the `gpu` feature); the PyPI wheels are built without it
 - **Python Bindings** — Seamless NumPy/Polars integration via PyO3
 
 ## Installation
@@ -120,8 +120,13 @@ print(f"95% CI: [{best.ci_lower:.4f}, {best.ci_upper:.4f}]")
 ### Text Classification Pipeline (Python)
 
 ```python
+import numpy as np
 from ferroml.preprocessing import CountVectorizer, TfidfTransformer
 from ferroml.naive_bayes import MultinomialNB
+
+documents = ["cheap pills buy now", "meeting moved to friday",
+             "buy cheap watches now", "lunch on friday?"]
+y = np.array([1.0, 0.0, 1.0, 0.0])  # 1 = spam
 
 cv = CountVectorizer()
 X_counts = cv.fit_transform(documents)
@@ -129,23 +134,8 @@ tfidf = TfidfTransformer()
 X_tfidf = tfidf.fit_transform(X_counts)
 clf = MultinomialNB()
 clf.fit(X_tfidf, y)
+print(clf.predict(tfidf.transform(cv.transform(["buy now"]))))
 ```
-
-## Claude Code Plugin
-
-Use FerroML from natural language with the [FerroML Plugin for Claude Code](https://github.com/robertlupo1997/ferroml-plugin). Say "I have sales data, predict next month's revenue" and Claude handles data profiling, model selection, training, diagnostics, and reporting — all powered by FerroML under the hood.
-
-```bash
-# Install the plugin
-claude plugin add github:robertlupo1997/ferroml-plugin
-
-# Then just talk to Claude:
-> /ml sales_data.csv
-> /ml-compare customer_churn.csv
-> /ml-report boss
-```
-
-The plugin bundles 5 slash commands, an autonomous ML agent, and hooks that enforce diagnostic quality on every model. It calls FerroML's Python API directly — no MCP server or subprocess overhead. See the [plugin repo](https://github.com/robertlupo1997/ferroml-plugin) for full documentation.
 
 ## Architecture
 
@@ -333,6 +323,10 @@ A separate, larger-workload run ([docs/benchmarks.md](docs/benchmarks.md), v0.4.
 - **faer-backend** — BLAS-accelerated linear algebra (Cholesky, matrix solve) via faer
 - **Barnes-Hut t-SNE** — O(N log N) visualization with VP-tree and QuadTree
 - **LTO optimization** — Link-time optimization in release builds
+
+## How this was built
+
+FerroML was built by directing AI coding agents (Claude Code, with OpenAI Codex as an independent reviewer), not by writing the code by hand. My part is the statistics and the checking: what each model has to report, which reference library it has to agree with, and what counts as a pass. The agent-loop scripts at the repository root (`loop.sh`, `ralph.sh`, `PROMPT_build.md`, `PROMPT_plan.md`) and the plans in `docs/plans/` are that working process, left in the open on purpose. You don't have to trust the process: the tests, the [recorded test run](docs/test-runs/SUMMARY.md) and the cross-library comparisons are there to check.
 
 ## License
 
