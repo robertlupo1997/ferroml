@@ -673,9 +673,7 @@ impl TSNE {
             }
 
             if sum_p < 1e-300 {
-                for pj in &mut p {
-                    *pj = 1.0 / k as f64;
-                }
+                p.fill(1.0 / k as f64);
                 break;
             }
 

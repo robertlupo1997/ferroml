@@ -1258,7 +1258,11 @@ impl AutoML {
             .map(|(rank, trial)| {
                 // Compute CI from fold scores
                 let (ci_lower, ci_upper) = if !trial.fold_scores.is_empty() {
-                    compute_t_ci(&trial.fold_scores, self.config.confidence_level)
+                    compute_score_ci(
+                        &trial.fold_scores,
+                        self.config.confidence_level,
+                        self.config.metric,
+                    )
                 } else {
                     (trial.cv_score, trial.cv_score)
                 };
@@ -1530,7 +1534,11 @@ fn select_elements(array: &Array1<f64>, indices: &[usize]) -> Array1<f64> {
     Array1::from_vec(indices.iter().map(|&idx| array[idx]).collect())
 }
 
-/// Compute t-distribution confidence interval
+/// Compute a Student-t confidence interval for the mean of the fold scores.
+///
+/// Uses the exact t critical value for `n - 1` degrees of freedom at the
+/// requested `confidence_level` (previously only 95% and 99% were handled and
+/// any other level silently fell back to a 95% z-value).
 fn compute_t_ci(scores: &[f64], confidence_level: f64) -> (f64, f64) {
     let n = scores.len();
     if n == 0 {
@@ -1544,32 +1552,41 @@ fn compute_t_ci(scores: &[f64], confidence_level: f64) -> (f64, f64) {
     let variance = scores.iter().map(|s| (s - mean).powi(2)).sum::<f64>() / (n - 1) as f64;
     let std_error = (variance / n as f64).sqrt();
 
-    // Approximate t-value for common confidence levels
-    let t_value = match (confidence_level * 100.0) as u32 {
-        95 => match n {
-            2 => 12.706,
-            3 => 4.303,
-            4 => 3.182,
-            5 => 2.776,
-            6 => 2.571,
-            7 => 2.447,
-            8 => 2.365,
-            9 => 2.306,
-            10 => 2.262,
-            _ => 1.96, // Approximate with z for larger n
-        },
-        99 => match n {
-            2 => 63.657,
-            3 => 9.925,
-            4 => 5.841,
-            5 => 4.604,
-            _ => 2.576, // Approximate with z
-        },
-        _ => 1.96, // Default to 95% z-value
+    let level = if confidence_level > 0.0 && confidence_level < 1.0 {
+        confidence_level
+    } else {
+        0.95
     };
+    let t_value = crate::stats::math::t_critical(1.0 - (1.0 - level) / 2.0, (n - 1) as f64);
 
     let margin = t_value * std_error;
     (mean - margin, mean + margin)
+}
+
+/// The range of values a metric can actually take, as `(min, max)`.
+fn metric_range(metric: Metric) -> (f64, f64) {
+    match metric {
+        Metric::RocAuc | Metric::Accuracy | Metric::F1 => (0.0, 1.0),
+        Metric::Mcc => (-1.0, 1.0),
+        Metric::R2 => (f64::NEG_INFINITY, 1.0),
+        Metric::LogLoss
+        | Metric::Mse
+        | Metric::Rmse
+        | Metric::Mae
+        | Metric::Mape
+        | Metric::Smape
+        | Metric::Mase => (0.0, f64::INFINITY),
+    }
+}
+
+/// Student-t interval for the mean fold score, clipped to the metric's range.
+///
+/// A symmetric interval on a bounded metric can otherwise report impossible
+/// values, such as an accuracy interval whose upper end is above 1.0.
+fn compute_score_ci(scores: &[f64], confidence_level: f64, metric: Metric) -> (f64, f64) {
+    let (lower, upper) = compute_t_ci(scores, confidence_level);
+    let (min, max) = metric_range(metric);
+    (lower.clamp(min, max), upper.clamp(min, max))
 }
 
 /// Compute aggregated feature importance across all successful models
@@ -2306,6 +2323,47 @@ mod tests {
         assert!(lower < mean, "CI lower {} should be < mean {}", lower, mean);
         assert!(upper > mean, "CI upper {} should be > mean {}", upper, mean);
         assert!(upper - lower > 0.0, "CI should have positive width");
+    }
+
+    #[test]
+    fn test_compute_t_ci_uses_exact_t_for_any_level() {
+        // mean 0.804, sample sd 0.011402, n = 5, df = 4
+        let scores = vec![0.8, 0.82, 0.79, 0.81, 0.80];
+        let se = 0.011_401_754_250_991_38 / 5f64.sqrt();
+        let (l95, u95) = compute_t_ci(&scores, 0.95);
+        assert!(
+            (u95 - 0.804 - 2.776_445 * se).abs() < 1e-4,
+            "95%: {l95} {u95}"
+        );
+        // 90% must use t(0.95, 4) = 2.131847, not the 95% value
+        let (l90, u90) = compute_t_ci(&scores, 0.90);
+        assert!(
+            (u90 - 0.804 - 2.131_847 * se).abs() < 1e-4,
+            "90%: {l90} {u90}"
+        );
+        assert!(u90 - l90 < u95 - l95);
+        // n = 12 must use t(0.975, 11) = 2.200985, not z = 1.96
+        let scores12: Vec<f64> = (0..12).map(|i| 0.7 + 0.01 * i as f64).collect();
+        let mean12 = scores12.iter().sum::<f64>() / 12.0;
+        let sd12 = (scores12.iter().map(|s| (s - mean12).powi(2)).sum::<f64>() / 11.0).sqrt();
+        let (_, u12) = compute_t_ci(&scores12, 0.95);
+        assert!((u12 - mean12 - 2.200_985 * sd12 / 12f64.sqrt()).abs() < 1e-4);
+    }
+
+    #[test]
+    fn test_compute_score_ci_stays_inside_metric_range() {
+        // Iris-like folds: the unclipped 95% interval runs past 1.0
+        let scores = vec![1.0, 0.9667, 0.9333, 1.0, 0.9667];
+        let (raw_lower, raw_upper) = compute_t_ci(&scores, 0.95);
+        assert!(raw_upper > 1.0);
+        let (lower, upper) = compute_score_ci(&scores, 0.95, Metric::Accuracy);
+        assert_eq!(upper, 1.0);
+        assert_eq!(lower, raw_lower);
+
+        let (mse_lower, _) = compute_score_ci(&[0.01, 0.5, 0.02], 0.95, Metric::Mse);
+        assert_eq!(mse_lower, 0.0);
+        let (_, r2_upper) = compute_score_ci(&[0.99, 0.9, 1.0], 0.95, Metric::R2);
+        assert_eq!(r2_upper, 1.0);
     }
 
     #[test]
