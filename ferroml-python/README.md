@@ -6,7 +6,7 @@
 
 **High-performance ML in Rust with a scikit-learn-compatible Python API.**
 
-FerroML is a machine learning library written in Rust that provides 55+ algorithms with statistical rigor built in: confidence intervals on cross-validation scores, prediction intervals on the models that support them, hypothesis testing for model comparison, and regression diagnostics. New in 1.0.2: AutoML that picks the simplest model not statistically worse than the best, and says so when models are indistinguishable.
+FerroML is a machine learning library written in Rust that provides 55+ algorithms with statistical rigor built in: confidence intervals on cross-validation scores, prediction intervals on the models that support them, hypothesis testing for model comparison, and regression diagnostics. Since 1.0.2: AutoML that picks the simplest model not statistically worse than the best, and says so when models are indistinguishable. 1.0.3 fixes the confidence intervals on cross-validation scores, which could run past the metric's range (an accuracy above 100%).
 
 ## Installation
 
@@ -58,16 +58,22 @@ print(result.benchmark_report())
 ```
 
 ```python
+import numpy as np
 from ferroml.preprocessing import CountVectorizer, TfidfTransformer
 from ferroml.naive_bayes import MultinomialNB
 
 # Text classification
+documents = ["cheap pills buy now", "meeting moved to friday",
+             "buy cheap watches now", "lunch on friday?"]
+y = np.array([1.0, 0.0, 1.0, 0.0])  # 1 = spam
+
 cv = CountVectorizer()
 X_counts = cv.fit_transform(documents)
 tfidf = TfidfTransformer()
 X_tfidf = tfidf.fit_transform(X_counts)
 clf = MultinomialNB()
 clf.fit(X_tfidf, y)
+print(clf.predict(tfidf.transform(cv.transform(["buy now"]))))
 ```
 
 ## Performance vs scikit-learn
