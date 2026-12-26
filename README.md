@@ -7,9 +7,9 @@
 
 **Statistically rigorous AutoML in Rust with Python bindings.**
 
-> **Status: v1.0.2**, on PyPI (`pip install ferroml`). 1.0.2 adds [Intelligent Model Selection](#intelligent-model-selection). The Rust crate is not on crates.io; use the git dependency below.
+> **Status: v1.0.3**, on PyPI (`pip install ferroml`). 1.0.2 added [Intelligent Model Selection](#intelligent-model-selection); 1.0.3 fixes the confidence intervals on cross-validation scores (see the [changelog](CHANGELOG.md)). The Rust crate is not on crates.io; use the git dependency below.
 >
-> 55+ ML algorithms, 8,196 tests passing at v1.0.2 (5,225 Rust + 2,971 Python, [recorded run](docs/test-runs/SUMMARY.md)), GPU acceleration, native sparse support, sklearn-compatible API (`score`, `partial_fit`, `decision_function`), validated against sklearn/scipy/xgboost/lightgbm/statsmodels/linfa with 489+ cross-library correctness tests and 5-layer correctness verification (Reference-Match, Textbook, Property/Invariant, Adversarial, Frankenstein). See [Project Status](#project-status) for details.
+> 55+ ML algorithms, 8,196 tests passing at v1.0.2 (5,225 Rust + 2,971 Python, [recorded run](docs/test-runs/SUMMARY.md)), optional GPU acceleration for Rust builds, native sparse support, sklearn-compatible API (`score`, `partial_fit`, `decision_function`), validated against sklearn/scipy/xgboost/lightgbm/statsmodels/linfa with 489+ cross-library correctness tests and 5-layer correctness verification (Reference-Match, Textbook, Property/Invariant, Adversarial, Frankenstein). See [Project Status](#project-status) for details.
 
 FerroML is a high-performance machine learning library that prioritizes statistical rigor over black-box automation. Unlike traditional AutoML tools that hide statistical assumptions, FerroML makes them explicit and testable.
 
@@ -339,9 +339,9 @@ at your option.
 
 ## Project Status
 
-### Current State (v1.0.2)
+### Current State (v1.0.3)
 
-FerroML is **v1.0.2**, hardened through 32 plans (1-6, A-Z) and 4 v1.0 phases of correctness, performance, and feature work:
+FerroML is **v1.0.3**, hardened through 32 plans (1-6, A-Z) and 4 v1.0 phases of correctness, performance, and feature work:
 
 | Metric | Status |
 |--------|--------|

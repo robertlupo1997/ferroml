@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.3] — 2026-12-26
+
+### Fixed — confidence intervals on CV scores
+- AutoML cross-validation score intervals now use the exact Student-t critical
+  value for n-1 degrees of freedom at the requested confidence level. Before, only
+  95% and 99% were handled (any other level silently got the 95% value) and more
+  than 10 folds fell back to the normal approximation.
+- Intervals are clipped to the metric's range. The README quick start on iris
+  printed "95% CI: [0.9194, 1.0273]", an accuracy above 100%.
+
+### Documentation
+- READMEs: GPU acceleration is a Rust feature flag and is not in the PyPI wheels;
+  the text-classification examples run as pasted; removed the Claude Code plugin
+  section (its install command does not exist).
+
+
 ### Security — dependency upgrade
 - polars 0.46 → 0.55, pyo3 0.24 → 0.29, numpy (Rust) 0.24 → 0.29, pyo3-polars
   0.21 → 0.28. Clears RUSTSEC-2026-0300 (skiplist use-after-free, via
@@ -23,7 +39,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   a PyO3 wrapper, be registered, declare its module, and be re-exported from that
   module's `__all__`. `CalibratedClassifierCV` is the one documented exception.
 
-### Fixed
+### Fixed — bindings and toolchain
 - Minimum supported Rust version is now stated truthfully: 1.95.0 (was 1.75.0).
   The CI "MSRV" job had been running latest stable, because `rust-toolchain.toml`
   overrode the toolchain it installed; it now runs `cargo +1.95.0`.
